@@ -26,6 +26,8 @@ GitHub's automatic source archives are for development. They omit the packaged c
 
 For a local build, extract the Linux tarball or Windows ZIP. In RecompLauncher enable **Developer tools** and choose **Add a build**. Select the directory containing `recomplauncher.json`. Choose your ISO in Easy Setup, let it finish compiling and press **Play**. Managed play skips the standalone launcher. Use **Esc** for the in-game menu.
 
+RecompLauncher settings control window mode, display scaling, graphics filter, smoothing, audio and startup logos. Choose **Use in-game setting** to keep your saved filter, scaling or smoothing choice. The verified copy is the USA 1.00 ISO.
+
 The [profile](recomplauncher.json) declares the required image, offline setup, launch command and save folders. The retained copy permits a rebuild after an update. See [integration and release checks](docs/RELEASE.md) for details.
 
 ### Checking your copy

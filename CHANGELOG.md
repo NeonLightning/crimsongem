@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.1.2
+
+- Choose window mode, display scaling, graphics filter, smoothing, audio and startup logo behavior in RecompLauncher.
+- Let RecompLauncher recognize the USA 1.00 ISO using the size and CRC32 from Redump entry 30582. Offline setup still verifies the SHA-256.
+- Test every launcher setting against the game’s command-line parser in CI.
+
 ## v0.1.1
 
 - Open the graphical launcher when RecompLauncher starts the game with Skip Easy Setup enabled.

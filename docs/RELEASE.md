@@ -53,7 +53,9 @@ $env:RECOMPLAUNCHER_DATA = Join-Path $PWD 'recompdata'
 
 Check the first run builds offline and the second reports `Already built`. A wrong image should return 3 with `wrong-input game`. Confirm direct play reaches the system data prompt, and check the save paths under `recompdata/.support/game`. Test the standalone launcher separately with both environment variables unset. Discard the test installation privately.
 
-In the [RecompLauncher developer tools](https://github.com/elripalda/RecompLauncher/blob/main/docs/DEVELOPERS.md#checking-your-file), add the portable folder and check Easy Setup, Play, backup and restore. No self-updater is included. The profile uses the exact ISO SHA-256. No verified-dump badge or achievements are claimed.
+In the [RecompLauncher developer tools](https://github.com/elripalda/RecompLauncher/blob/main/docs/DEVELOPERS.md#checking-your-file), add the portable folder and check Easy Setup, Play, backup and restore. No self-updater is included. The profile uses the exact ISO SHA-256. The dump metadata comes from [Redump record 30582](http://redump.org/disc/30582/) in [PPSSPP’s Redump database](https://github.com/hrydgard/ppsspp/blob/master/assets/redump.csv). Check an uncompressed copy with `python3 scripts/check_iso.py game.iso --size 878641152 --crc32 fb3ba4ca --md5 bdd923d2f72e8145fb1741c0b3c0ae57 --sha1 ea69d5862b60df26161816007bf86d69ff1bd900`.
+
+Run `python3 scripts/test-launcher-profile.py` to check every Settings choice against the game parser. For a play test, select Scale2x, 40% smoothing and integer scaling. Confirm the startup output reports those choices. Switch back to the in-game settings and verify the saved preferences take effect again.
 
 ## Publication
 

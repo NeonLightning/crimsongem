@@ -14,4 +14,5 @@ jobs:
           python3 -m pip install 'jsonschema>=4,<5'
           curl --fail --silent --show-error --location https://recomplauncher.com/schema/recomplauncher.json -o "$RUNNER_TEMP/schema.json"
           python3 tools/release/check-source.py "$RUNNER_TEMP/schema.json"
+          python3 scripts/test-launcher-profile.py
           for script in scripts/*.sh tools/release/*.sh tools/release/AppRun; do bash -n "$script"; done
