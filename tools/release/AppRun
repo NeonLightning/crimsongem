@@ -1,0 +1,29 @@
+#!/bin/sh
+set -eu
+umask 077
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
+if [ "${RECOMPLAUNCHER:-}" = 1 ] || [ -n "${RECOMPLAUNCHER_DATA:-}" ]; then
+  unset LD_LIBRARY_PATH
+  exec "$here/Build" "$@"
+fi
+if [ -n "${APPDIR:-}" ] || [ ! -w "$here" ]; then
+  dest=${XDG_DATA_HOME:-"$HOME/.local/share"}/crimsongem
+  mkdir -p "$dest"
+  if ! cmp -s "$here/release-id" "$dest/release-id"; then
+    # Only distribution files are copied. Player data is outside the file list.
+    for item in "$here"/* "$here/.support"; do
+      [ "$item" = "$here/release-id" ] || cp -RLf "$item" "$dest/"
+    done
+    cp "$here/release-id" "$dest/release-id"
+  fi
+  here=$dest
+fi
+cd "$here"
+unset LD_LIBRARY_PATH
+export QT_PLUGIN_PATH="$here" QT_QPA_PLATFORM_PLUGIN_PATH="$here/platforms"
+export QT_QPA_PLATFORM=${QT_QPA_PLATFORM:-xcb}
+case "${1:-}" in
+  --prepare) shift; exec "$here/Build" "$@" ;;
+  --play) shift; exec "$here/Play" "$@" ;;
+  *) exec "$here/Crimson Gem Saga Launcher" "$@" ;;
+esac

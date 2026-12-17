@@ -1,0 +1,13 @@
+format_version = 1
+display_name = "Crimson Gem Saga"
+project_name = "crimsongem"
+disc_id = "ULUS10400"
+input_kind = "iso"
+executable = "PSP_GAME/SYSDIR/EBOOT.BIN"
+sfo = "PSP_GAME/PARAM.SFO"
+decryption_backend = "pspdecrypt"
+code_map = ""
+psp_recompile_mode = "full"
+disc_extracted = true
+input_sha256 = "5cab0a721bb149ba4c5662628b2a5a10428e179b38171e8f32ad7d5a067c62b6"
+executable_sha256 = "b680a2fe2adaeb3ffe1b5e649f64e696ef001303830631103161d85146cdc090"
