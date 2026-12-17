@@ -1,4 +1,10 @@
 #include "field_view.hpp"
+// Own the per-thread submission here so MinGW emits one TLS initializer.
+std::shared_ptr<const cgs::Field> &cgs::pendingField() {
+  static thread_local std::shared_ptr<const Field> pending;
+  return pending;
+}
+
 #include "ge/ge_cache.hpp"
 #include "ge/ge_framebuffer_source.hpp"
 #include "host.hpp"
@@ -1542,9 +1548,9 @@ void submit_ge_primitive(
   std::lock_guard lock(batch_mutex);
   building.push_back({type, std::move(vertices), std::move(texture), tw, th,
                       state,
-                      cgs::pendingField && tw == 512 && th == 512 &&
-                              state.texture_address == cgs::pendingField->cache
-                          ? std::move(cgs::pendingField)
+                      cgs::pendingField() && tw == 512 && th == 512 &&
+                              state.texture_address == cgs::pendingField()->cache
+                          ? std::move(cgs::pendingField())
                           : nullptr});
 }
 ControllerState controller_state() {

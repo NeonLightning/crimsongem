@@ -10,7 +10,7 @@ struct Field {
 };
 // The GE can consume a terrain submission before the actor lists run.
 // Retain the camera for both lists and transfer one snapshot to the renderer.
-inline thread_local std::shared_ptr<const Field> current, pendingField;
+std::shared_ptr<const Field> &pendingField();
 constexpr int zoomStep = 5, maxZoom = 50;
 constexpr bool validZoom(int value) {
   return value >= 0 && value <= maxZoom && value % zoomStep == 0;

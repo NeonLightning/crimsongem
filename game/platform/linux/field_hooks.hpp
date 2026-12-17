@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cstring>
 namespace cgs {
+static thread_local std::shared_ptr<const Field> current;
 using namespace psprecomp;
 using namespace psprecomp::generated;
 constexpr unsigned map = 0x8a40010;
@@ -111,7 +112,7 @@ static bool field(State &s) {
   if (!s.gpr[4]) {
     current =
         s.gpr[31] == s.memory_base + 0x854 ? capture(s, zoom.load()) : nullptr;
-    pendingField = current;
+    pendingField() = current;
   } else if (s.gpr[31] != s.memory_base + 0x85c)
     current.reset();
   patch::BypassGuard guard(patch::g_active_patch);
