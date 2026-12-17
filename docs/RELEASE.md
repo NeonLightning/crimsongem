@@ -18,7 +18,7 @@ The source workflow checks the profile and shell syntax without using a game ima
 
 The packers use prepared Linux and Windows staging trees in `build/.work/release/{linux,win}`. They are maintainer tools for a provisioned build machine. A fresh checkout omits the compiler SDKs, platform libraries, AppImage runtime and Windows packaging tools. See `tools/release/stage.sh`, `compile.sh`, `win-runtime.sh` and the package inventories for inputs. Never stage an installation that has been run or a generated executable.
 
-Refresh the host runtime archives, builder, launcher and included sources for both architectures before packing. Bump the build version in `Build.cpp` for changes to the locally built game, the AppImage release ID in `meta.sh` and the Windows extraction marker in `setup.cpp` for new packages. Rebuild the Windows stub when changing that marker.
+Refresh the host runtime archives, builder, launcher and included sources for both architectures before packing. Bump the build version in `launcher/tools/kit_version.hpp` for changes to the locally built game, the AppImage release ID in `meta.sh` and the Windows extraction marker in `setup.cpp` for new packages. Rebuild the Windows stub when changing that marker.
 
 ```sh
 bash tools/release/meta.sh
@@ -53,7 +53,7 @@ $env:RECOMPLAUNCHER_DATA = Join-Path $PWD 'recompdata'
 
 Check the first run builds offline and the second reports `Already built`. A wrong image should return 3 with `wrong-input game`. Confirm direct play reaches the system data prompt, and check the save paths under `recompdata/.support/game`. Test the standalone launcher separately with both environment variables unset. Discard the test installation privately.
 
-In the [RecompLauncher developer tools](https://github.com/elripalda/RecompLauncher/blob/main/docs/DEVELOPERS.md#checking-your-file), add the portable folder and check Easy Setup, Play, backup and restore. No self-updater is included. The profile uses the exact ISO SHA-256. The dump metadata comes from [Redump record 30582](http://redump.org/disc/30582/) in [PPSSPP’s Redump database](https://github.com/hrydgard/ppsspp/blob/master/assets/redump.csv). Check an uncompressed copy with `python3 scripts/check_iso.py game.iso --size 878641152 --crc32 fb3ba4ca --md5 bdd923d2f72e8145fb1741c0b3c0ae57 --sha1 ea69d5862b60df26161816007bf86d69ff1bd900`.
+In the [RecompLauncher developer tools](https://github.com/elripalda/RecompLauncher/blob/main/docs/DEVELOPERS.md#checking-your-file), add the portable folder and check Easy Setup, Play, backup and restore. No self-updater is included. Setup verifies the exact ISO SHA-256 after expanding any CSO v1 input. The profile accepts both extensions. The dump metadata comes from [Redump record 30582](http://redump.org/disc/30582/) in [PPSSPP’s Redump database](https://github.com/hrydgard/ppsspp/blob/master/assets/redump.csv). Check an uncompressed copy with `python3 scripts/check_iso.py game.iso --size 878641152 --crc32 fb3ba4ca --md5 bdd923d2f72e8145fb1741c0b3c0ae57 --sha1 ea69d5862b60df26161816007bf86d69ff1bd900`.
 
 Run `python3 scripts/test-launcher-profile.py` to check every Settings choice against the game parser. For a play test, select Scale2x, 40% smoothing and integer scaling. Confirm the startup output reports those choices. Switch back to the in-game settings and verify the saved preferences take effect again.
 

@@ -1,5 +1,6 @@
 #include "kit_version.hpp"
 #include <QtCore>
+#include "cso.hpp"
 #include <cstdio>
 #include <deque>
 #include <memory>
@@ -74,11 +75,11 @@ int main(int argc, char **argv) try {
           "Set RECOMPLAUNCHER_DATA to an absolute directory");
   QString input;
   if (!play && !args.empty()) {
-    require(args.size() == 1, "Specify one ISO");
+    require(args.size() == 1, "Specify one ISO or CSO");
     input = args.first();
     if (input.startsWith("--game="))
       input.remove(0, 7);
-    require(!input.isEmpty(), "wrong-input game Choose a PSP ISO");
+    require(!input.isEmpty(), "wrong-input game Choose a PSP ISO or CSO");
     input = QFileInfo(input).absoluteFilePath();
   }
   const QString kit = root + "/.support/";
@@ -131,15 +132,29 @@ int main(int argc, char **argv) try {
   const bool existing = QFile::exists("game/project.toml");
   if (input.isEmpty() && existing)
     input = QFileInfo("game/original/disc.iso").absoluteFilePath();
+  std::unique_ptr<QTemporaryFile> expanded;
+  if (input.endsWith(".cso", Qt::CaseInsensitive)) {
+    info("progress 0.01 Expanding CSO...");
+    QFile source(input);
+    expanded = std::make_unique<QTemporaryFile>(QDir::current().absoluteFilePath("disc-XXXXXX.iso"));
+    require(expanded->open(), "Cannot create temporary ISO");
+    if (!source.open(QIODevice::ReadOnly) || !cso::expand(source, *expanded)) {
+      require(expanded->error() == QFileDevice::NoError, "Cannot write temporary ISO. Check free space.");
+      info("wrong-input game Choose a valid US 1.00 CSO v1 image.");
+      return 3;
+    }
+    input = expanded->fileName();
+    expanded->close();
+  }
   {
     QFile iso(input);
-    info("progress 0.01 Verifying US 1.00 ISO...");
+    info("progress 0.03 Verifying US 1.00 ISO...");
     QCryptographicHash hash(QCryptographicHash::Sha256);
     if (!iso.open(QIODevice::ReadOnly) || iso.size() != 878641152 ||
         !hash.addData(&iso) ||
         hash.result().toHex() != "5cab0a721bb149ba4c5662628b2a5a10428e179b38171"
                                  "e8f32ad7d5a067c62b6") {
-      info("wrong-input game Select the US 1.00 Crimson Gem Saga ISO "
+      info("wrong-input game Select the US 1.00 Crimson Gem Saga ISO or CSO "
            "(ULUS10400).");
       return 3;
     }
@@ -170,6 +185,7 @@ int main(int argc, char **argv) try {
              "--project-name", "crimsongem", "--output",
              QFileInfo("new-game").absoluteFilePath(), "--extract-disc", "-y"});
     finish(p);
+    expanded.reset();
     QDir old("game");
     if (old.exists()) {
       for (auto f : old.entryList(QDir::Files, QDir::Name))

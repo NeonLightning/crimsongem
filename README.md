@@ -6,9 +6,9 @@ An unofficial native PC recompilation of **Crimson Gem Saga** for the Sony PSP. 
 
 ## How to play
 
-1. Dump your own **USA version 1.00** disc (ULUS10400) as an uncompressed ISO. The supported image is 878,641,152 bytes. Setup checks its [SHA-256](#checking-your-copy).
+1. Dump your own **USA version 1.00** disc (ULUS10400) as an ISO or standard CSO v1. The uncompressed image is 878,641,152 bytes. Setup checks its [SHA-256](#checking-your-copy).
 2. From the [GitHub Releases page](https://github.com/NeonLightning/crimsongem/releases/latest), choose one kit below. Allow at least 5 GB free on a writable local drive. You need a working OpenGL driver.
-3. Open **Game setup**, select your ISO and start the build. The first run takes several minutes. When it finishes, choose **Run**.
+3. Open **Game setup**, select your ISO or CSO and start the build. The first run takes several minutes. When it finishes, choose **Run**.
 4. Press **K** to confirm the memory stick prompts and create system data. Enable **Skip intro logos** to bypass the three publisher logos. The system-data prompts and opening movie still run. Press a face button, shoulder button, D-pad direction, Start or Select during a movie to skip it. On keyboard, **Enter** or **K** works. Press **Enter** at the title and **K** to start a new game.
 
 | System | Package | Start |
@@ -22,9 +22,9 @@ GitHub's automatic source archives are for development. They omit the packaged c
 
 ### RecompLauncher
 
-[Open Crimson Gem Saga in the RecompLauncher catalog](https://recomplauncher.com/game/crimsongem). With **Skip Easy Setup** enabled, Play opens the graphical launcher. Choose **Game setup** there to build from your ISO. Both modes use the same managed save folders.
+[Open Crimson Gem Saga in the RecompLauncher catalog](https://recomplauncher.com/game/crimsongem). With **Skip Easy Setup** enabled, Play opens the graphical launcher. Choose **Game setup** there to build from your ISO or CSO. Both modes use the same managed save folders.
 
-For a local build, extract the Linux tarball or Windows ZIP. In RecompLauncher enable **Developer tools** and choose **Add a build**. Select the directory containing `recomplauncher.json`. Choose your ISO in Easy Setup, let it finish compiling and press **Play**. Managed play skips the standalone launcher. Use **Esc** for the in-game menu.
+For a local build, extract the Linux tarball or Windows ZIP. In RecompLauncher enable **Developer tools** and choose **Add a build**. Select the directory containing `recomplauncher.json`. Choose your ISO or CSO in Easy Setup, let it finish compiling and press **Play**. Managed play skips the standalone launcher. Use **Esc** for the in-game menu.
 
 RecompLauncher settings control window mode, display scaling, graphics filter, smoothing, audio and startup logos. Choose **Use in-game setting** to keep your saved filter, scaling or smoothing choice. The verified copy is the USA 1.00 ISO.
 
@@ -32,7 +32,7 @@ The [profile](recomplauncher.json) declares the required image, offline setup, l
 
 ### Checking your copy
 
-The ISO's SHA-256 must be `5cab0a721bb149ba4c5662628b2a5a10428e179b38171e8f32ad7d5a067c62b6`. Check it with `sha256sum "game.iso"` on Linux or `Get-FileHash "game.iso" -Algorithm SHA256` in PowerShell. A compressed, modified or different regional image will fail verification. Keep the original backup.
+The ISO's SHA-256 must be `5cab0a721bb149ba4c5662628b2a5a10428e179b38171e8f32ad7d5a067c62b6`. Check it with `sha256sum "game.iso"` on Linux or `Get-FileHash "game.iso" -Algorithm SHA256` in PowerShell. For CSO v1, setup expands the image locally and checks the resulting ISO. Allow about 838 MiB of extra temporary space. The compressed file has a different hash and may lack the verified badge in RecompLauncher. Modified or different regional images fail verification. Keep the original backup.
 
 ## Launcher controls
 

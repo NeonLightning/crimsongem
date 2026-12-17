@@ -322,13 +322,13 @@ int main(int argc, char **argv) {
     status->setText(!message.isEmpty() ? message
                     : installed        ? "Ready to play"
                     : canBuild         ? "Build the game to begin."
-                                       : "Select the US 1.00 ISO to begin.");
+                                       : "Select a US 1.00 ISO or CSO.");
     const QString state = installed ? resumePath() : QString();
     primary->setToolTip(
         state.isEmpty() ? QString() : "Load " + saveTitle(QFileInfo(state)));
     primary->setText(installed  ? (state.isEmpty() ? "Run" : "Continue")
                      : canBuild ? "Build"
-                                : "Select ISO");
+                                : "Select ISO or CSO");
     hint->setText(installed ? "↑ ↓ Move    Enter / A Select    Esc / B Back"
                             : "Enter / A Select    Esc / B Back");
     primary->setEnabled(true);
@@ -380,7 +380,7 @@ int main(int argc, char **argv) {
                      if (code == 0 && how == QProcess::NormalExit && ready())
                        idle("Build complete. Ready to play.");
                      else if (code == 3)
-                       idle("Wrong ISO. Choose US 1.00 in Game setup.", true);
+                       idle("Choose a valid US 1.00 ISO or CSO v1.", true);
                      else
                        idle("Build failed. Check Details and retry.", true);
                    });
@@ -398,14 +398,14 @@ int main(int argc, char **argv) {
     QStringList args;
     if (!prepared()) {
       if (!QFileInfo(iso).isFile()) {
-        idle("Select a readable ISO in Game setup.", true);
+        idle("Select an ISO or CSO in Game setup.", true);
         return;
       }
       args << iso;
     }
     clearLog();
     busy(args.isEmpty() ? "Preparing the build…"
-                        : "Verifying the ISO and extracting files…");
+                        : "Verifying the image and extracting files…");
 #ifdef BUILDER
     if (managed)
       args.prepend("--prepare");
@@ -424,7 +424,7 @@ int main(int argc, char **argv) {
     auto explanation =
         new QLabel(retained ? "The local disc copy is ready. Rebuilding keeps "
                               "your saves and settings."
-                            : "Choose your US 1.00 disc image. The first build "
+                            : "Choose your US 1.00 ISO or CSO v1. The first build "
                               "can take several minutes.");
     explanation->setWordWrap(true);
     box.addWidget(explanation);
@@ -433,7 +433,7 @@ int main(int argc, char **argv) {
     path.setFocusPolicy(Qt::NoFocus);
     path.setCursorPosition(0);
     box.addWidget(&path);
-    QPushButton browse("Select ISO");
+    QPushButton browse("Select ISO or CSO");
     if (!retained)
       box.addWidget(&browse);
     QDialogButtonBox buttons(QDialogButtonBox::Cancel);
@@ -447,7 +447,7 @@ int main(int argc, char **argv) {
       go->setFocus();
     QObject::connect(&browse, &QPushButton::clicked, [&] {
       QFileDialog picker(&d, "Select Crimson Gem Saga", path.text(),
-                         "PSP disc images (*.iso *.ISO)");
+                         "PSP disc images (*.iso *.ISO *.cso *.CSO)");
       // Use a Qt view so controller events also reach the file browser.
       picker.setOption(QFileDialog::DontUseNativeDialog);
       picker.setFileMode(QFileDialog::ExistingFile);

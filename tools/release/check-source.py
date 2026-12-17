@@ -37,8 +37,13 @@ with subprocess.Popen(["git", "cat-file", "--batch"], stdin=subprocess.PIPE,
             profile = json.loads(content)
         if name == "game/project.toml":
             project = content.decode()
+        if name == "tools/release/Build.cpp":
+            builder = re.sub(r'"\s*"', '', content.decode())
+        if name == "scripts/build-game.sh":
+            dev_builder = content.decode()
     git.stdin.close()
-if profile["inputs"][0]["sha256"] not in project:
+fingerprint = re.search(r'input_sha256 = "([0-9a-f]{64})"', project)
+if not fingerprint or any(fingerprint[1] not in source for source in (builder, dev_builder)):
     sys.exit("Inconsistent ISO fingerprint")
 if profile["prepare"]["program"] != profile["start"]["program"]:
     sys.exit("Setup and play must use the same programs")

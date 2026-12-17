@@ -1,6 +1,7 @@
 Crimson Gem Saga  |  Offline native build kit  |  US 1.00  |  ULUS10400
 
-Supply your own uncompressed US 1.00 PSP ISO. No game or game assets are included.
+Supply your own US 1.00 PSP ISO or CSO v1. No game or game assets are included.
+Setup expands CSO locally. Allow 838 MiB extra for the temporary ISO.
 The supported ISO is 878641152 bytes, SHA-256
 5cab0a721bb149ba4c5662628b2a5a10428e179b38171e8f32ad7d5a067c62b6.
 
@@ -20,13 +21,13 @@ Windows (64-bit Windows 10/11)
   Run the setup EXE. The tools install under %LOCALAPPDATA%\CrimsonGemSaga.
   Run the same EXE again to reopen the launcher or open Crimson Gem Saga
   Launcher.exe in that directory. For unattended setup, use Build.exe
-  with the full path to the ISO in quotes.
+  with the full path to the ISO or CSO in quotes.
 
 Use the arrows, D-pad or left stick to navigate. Enter or A selects and
 Esc or B goes back. LB/RB or Page Up/Down switches settings tabs. Tab
 or Y moves focus. X or Backspace goes up a folder in the ISO browser.
 
-Select Game setup, choose your ISO, and build. Check Details for progress.
+Select Game setup, choose your ISO or CSO, and build. Check Details for progress.
 Run starts the game. K confirms, L goes back, Enter is Start, WASD moves,
 Esc pauses. F5 saves a snapshot and F8 loads. F11 changes display scaling
 and F12 changes filters. Map zoom in Video widens supported fields by up
@@ -47,7 +48,7 @@ and AppImage/type2-runtime. Component licenses continue to apply.
 
 RecompLauncher
   For a local build, extract the Windows ZIP or Linux tarball. Add the folder
-  containing recomplauncher.json in Developer tools. Select your own ISO in
+  containing recomplauncher.json in Developer tools. Select your own ISO or CSO in
   Easy Setup and press Play after the build. The managed build and both save
   directories live under recompdata. Keep this directory private.
   The portable Windows ZIP also works standalone. Extract it to a writable

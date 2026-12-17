@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.1.4
+
+- Choose a USA 1.00 ISO or CSO v1 in the launcher or RecompLauncher Easy Setup. Setup expands CSO offline, verifies the ISO and retains it for rebuilds. Allow 838 MiB of extra temporary space.
+
 ## v0.1.3
 
 - Navigate the launcher, ISO browser, save states and settings with a controller or keyboard.
