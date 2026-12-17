@@ -28,7 +28,7 @@ int WINAPI wWinMain(HINSTANCE,HINSTANCE,PWSTR arg,int) try {
  auto root=fs::path(local)/L"CrimsonGemSaga";
  auto launcher=root/L"Crimson Gem Saga Launcher.exe";
  bool extractOnly=std::wstring(arg)==L"--extract-only";
- auto marker=root/L"offline-v4.complete";
+ auto marker=root/L"offline-v5.complete";
  if(!fs::exists(marker)||!fs::exists(launcher)||extractOnly){
   fs::create_directories(root);
   std::ifstream in(fs::path(self),std::ios::binary);

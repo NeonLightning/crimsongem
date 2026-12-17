@@ -11,7 +11,7 @@ for f in SDL2_*/LICENSE.txt;do cp "$f" "win/licenses/${f%/*}.txt";done
 cp -r /usr/share/licenses/{7zip,mingw-w64-sdl2} win/licenses/
 cp ffmpeg-*/LICENSE.txt win/licenses/FFmpeg.txt
 printf '%s\n' mingw-*.zst SDL2_*tgz ffmpeg-*/ >win/windows-packages.txt
-echo 'CGS-native-20261217-r4' >linux/release-id
+echo 'CGS-native-20261217-r5' >linux/release-id
 cat >linux/crimsongem.desktop <<'DESK'
 [Desktop Entry]
 Type=Application

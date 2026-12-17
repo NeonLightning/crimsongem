@@ -8,6 +8,7 @@ int smoothingPercent{};
 
 struct DisplayFilter {
   GLuint program{}, framebuffer{}, output{}, upload{};
+  GLuint overlayDepth{};
   CpuFrame frame;
   bool failed{};
   PFNGLCREATESHADERPROC CreateShader{};
@@ -70,7 +71,7 @@ bool same(vec3 a, vec3 b) { return difference(a,b) < .045; }
 
 // Reflect each quadrant onto the upper left corner of the source pixel.
 vec3 scalePixel(vec2 uv) {
-    vec2 grid=min(pixels,vec2(480.,272.));
+    vec2 grid=pixels;
     vec2 stepSize=pixels/grid;
     vec2 f=fract(uv*grid)-.5;
     vec2 c=(floor(uv*grid)+.5)*stepSize;
@@ -138,10 +139,21 @@ void main() {
     return true;
   }
 
+  bool available() {
+    if (failed)
+      return false;
+    if (program || init())
+      return true;
+    failed = true;
+    checkpoint_notification("Filters unavailable on this OpenGL driver");
+    return false;
+  }
+
   bool draw(const RenderTarget *target, const CpuFrame &cpu,
             int previewWidth = 0, int previewHeight = 0, unsigned mode = filterIndex) {
-    if ((!previewWidth && !filterIndex && !smoothingPercent) || failed ||
-        (!target && cpu.pixels.empty()))
+    if ((!previewWidth && !filterIndex && !smoothingPercent &&
+         (!target || target->overlayBatches.empty())) ||
+        failed || (!target && cpu.pixels.empty()))
       return false;
     int w{}, h{};
     if (SDL_GetRendererOutputSize(presentation_renderer, &w, &h) || w <= 0 ||
@@ -162,11 +174,8 @@ void main() {
       w = previewWidth;
       h = previewHeight;
     }
-    if (!program && !init()) {
-      failed = true;
-      checkpoint_notification("Filters unavailable on this OpenGL driver");
+    if (!available())
       return false;
-    }
     glPushAttrib(GL_ALL_ATTRIB_BITS);
     bind_framebuffer(GL_FRAMEBUFFER, framebuffer);
     if (frame.width != unsigned(w) || frame.height != unsigned(h)) {
@@ -174,6 +183,10 @@ void main() {
       glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
       glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA,
                    GL_UNSIGNED_BYTE, nullptr);
+      if (overlayDepth) {
+        bind_renderbuffer(GL_RENDERBUFFER, overlayDepth);
+        renderbuffer_storage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, w, h);
+      }
       framebuffer_texture_2d(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
                              GL_TEXTURE_2D, output, 0);
       if (check_framebuffer_status(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
@@ -210,10 +223,13 @@ void main() {
     Uniform1i(uniform("mode"), mode);
     Uniform1i(uniform("flipY"), target != nullptr);
     Uniform1i(uniform("smoothing"), smoothingPercent);
-    Uniform2f(
-        uniform("pixels"),
-        target ? std::min(target->width, 480U) : cpu.width,
-        target ? std::min(target->height, 272U) : cpu.height);
+    Uniform2f(uniform("pixels"),
+              target ? (target->expanded ? target->width
+                                         : std::min(target->width, 480U))
+                     : cpu.width,
+              target ? (target->expanded ? target->height
+                                         : std::min(target->height, 272U))
+                     : cpu.height);
     Uniform2f(uniform("storageSize"),
               target ? target->width : cpu.width,
               target ? target->height : cpu.height);
@@ -222,6 +238,30 @@ void main() {
     UseProgram(0);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, minFilter);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, magFilter);
+    if (target && !target->overlayBatches.empty()) {
+      // Preserve the guest depth order. In particular the shadow is
+      // submitted after the portrait but must only darken pixels behind it.
+      if (!overlayDepth) {
+        gen_renderbuffers(1, &overlayDepth);
+        bind_renderbuffer(GL_RENDERBUFFER, overlayDepth);
+        renderbuffer_storage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, w, h);
+        framebuffer_renderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT,
+                                 GL_RENDERBUFFER, overlayDepth);
+      }
+      glDepthMask(GL_TRUE);
+      glClearDepth(0);
+      glClear(GL_DEPTH_BUFFER_BIT);
+      // Screen-space UI bypasses the field camera and its fractional pixel
+      // grid. Undo the PSP framebuffer padding and flip for GL readback.
+      glMatrixMode(GL_MODELVIEW);
+      glPushMatrix();
+      glLoadIdentity();
+      glTranslatef(512.f / 480 - 1, 0, 0);
+      glScalef(512.f / 480, -1, 1);
+      for (const auto &batch : target->overlayBatches)
+        draw_batch(batch, nullptr, w, h);
+      glPopMatrix();
+    }
     glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, frame.pixels.data());
     bind_framebuffer(GL_FRAMEBUFFER, 0);
     glPopAttrib();

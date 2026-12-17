@@ -1,4 +1,4 @@
-# Component sources for v0.1.2
+# Component sources for v0.1.3
 
 The project sources and release tooling are in this tag. Use a recursive Git checkout for the pinned [pspdecrypt source](https://github.com/John-K/pspdecrypt/tree/c156627db7634d395c380c0a9589130f603307fc). The kits also include project sources under `.support/source`. No original game files are available from this project.
 

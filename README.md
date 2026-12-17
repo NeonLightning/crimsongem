@@ -9,7 +9,7 @@ An unofficial native PC recompilation of **Crimson Gem Saga** for the Sony PSP. 
 1. Dump your own **USA version 1.00** disc (ULUS10400) as an uncompressed ISO. The supported image is 878,641,152 bytes. Setup checks its [SHA-256](#checking-your-copy).
 2. From the [GitHub Releases page](https://github.com/NeonLightning/crimsongem/releases/latest), choose one kit below. Allow at least 5 GB free on a writable local drive. You need a working OpenGL driver.
 3. Open **Game setup**, select your ISO and start the build. The first run takes several minutes. When it finishes, choose **Run**.
-4. Press **K** to confirm the memory stick prompts and create system data. **Enter** skips the opening movie. Press **Enter** at the title and **K** to start a new game.
+4. Press **K** to confirm the memory stick prompts and create system data. Enable **Skip intro logos** to bypass the three publisher logos. The system-data prompts and opening movie still run. Press a face button, shoulder button, D-pad direction, Start or Select during a movie to skip it. On keyboard, **Enter** or **K** works. Press **Enter** at the title and **K** to start a new game.
 
 | System | Package | Start |
 | --- | --- | --- |
@@ -45,7 +45,9 @@ The ISO's SHA-256 must be `5cab0a721bb149ba4c5662628b2a5a10428e179b38171e8f32ad7
 | F5 / F8 | Save / load a snapshot |
 | F11 / F12 | Change display size / cycle filters |
 
-Rendering stays at the PSP's native 480 × 272. The filter dropdown previews a filter before you apply it. Cheats start disabled. Keep a separate save before changing Gelder, skill points or experience.
+The default view is 480 × 272. Use **Settings → Graphics → Map zoom** or **Esc → Video → Map zoom** to widen supported maps in 5% steps up to +50%. The pause preview stays frozen until you resume. Small rooms limit the view automatically. Dialogue keeps the current map view and draws portraits and text at their usual screen size. Unsupported maps use the native view. Choose **Off** to restore the original camera.
+
+The filter dropdown previews a filter before you apply it. Cheats start disabled. Keep a separate save before changing Gelder, skill points or experience.
 
 ## Back up your progress
 

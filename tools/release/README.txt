@@ -25,7 +25,10 @@ Windows (64-bit Windows 10/11)
 Select Game setup, choose your ISO, and build. Check Details for progress.
 Run starts the game. K confirms, L goes back, Enter is Start, WASD moves,
 Esc pauses. F5 saves a snapshot and F8 loads. F11 changes display scaling
-and F12 changes filters. Rendering stays at 480 x 272.
+and F12 changes filters. Map zoom in Video widens supported fields by up
+to 50%. Dialogue keeps the chosen view. Skip intro logos leaves system
+prompts intact. Press a game button during a movie to skip it.
+After updating, run setup again to rebuild from your retained disc copy.
 Save data is in .support/game/ms0 and .support/game/states.
 Back up both directories before moving or replacing an installation.
 Only share the untouched package. After setup, the local folder contains

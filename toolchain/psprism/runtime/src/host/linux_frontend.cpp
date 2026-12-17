@@ -1,9 +1,10 @@
-#include <SDL2/SDL_ttf.h>
-#include <SDL2/SDL_image.h>
-#include <rengoku_runtime/cheats.hpp>
+#include "field_view.hpp"
 #include "ge/ge_cache.hpp"
 #include "ge/ge_framebuffer_source.hpp"
 #include "host.hpp"
+#include <SDL2/SDL_image.h>
+#include <SDL2/SDL_ttf.h>
+#include <rengoku_runtime/cheats.hpp>
 #include <rengoku_runtime/runtime.hpp>
 
 #include <SDL2/SDL.h>
@@ -43,12 +44,16 @@ struct Batch {
   std::shared_ptr<const std::vector<std::uint8_t>> texture;
   std::uint32_t texture_width{}, texture_height{};
   GeometryState state;
+  std::shared_ptr<const cgs::Field> field;
 };
 struct CpuFrame {
   std::vector<std::uint8_t> pixels;
   std::uint32_t width{}, height{}, address{};
 };
 struct RenderTarget {
+  // Retain the UI with its buffer for empty refreshes and pause captures.
+  std::vector<Batch> overlayBatches;
+  bool expanded{};
   GLuint framebuffer{}, color{}, depth{};
   std::uint32_t width{}, height{}, stride{}, format{};
 };
@@ -450,8 +455,12 @@ bool save_preference(const std::string &file, const std::string &value) {
   return false;
 }
 
-
+CachedTexture terrainUpload;
 void clear_render_targets() {
+  if (terrainUpload.id) {
+    glDeleteTextures(1, &terrainUpload.id);
+    terrainUpload = {};
+  }
   for (auto &[address, target] : render_targets) {
     if (delete_framebuffers)
       delete_framebuffers(1, &target.framebuffer);
@@ -493,7 +502,7 @@ void seed_checkpoint_targets(const std::string &path) {
 
 RenderTarget *target_for(std::uint32_t address, std::uint32_t width,
                          std::uint32_t height, std::uint32_t stride,
-                         std::uint32_t format) {
+                         std::uint32_t format, bool expanded) {
   if (!bind_framebuffer || !gen_framebuffers || !framebuffer_texture_2d ||
       !gen_renderbuffers || !bind_renderbuffer || !renderbuffer_storage ||
       !framebuffer_renderbuffer)
@@ -501,7 +510,11 @@ RenderTarget *target_for(std::uint32_t address, std::uint32_t width,
   auto &target = render_targets[normalize_target(address)];
   target.stride = stride;
   target.format = format;
-  if (target.framebuffer && target.width >= width && target.height >= height)
+  const bool resize = expanded || target.expanded;
+  target.expanded = expanded;
+  if (target.framebuffer &&
+      (resize ? target.width == width && target.height == height
+              : target.width >= width && target.height >= height))
     return &target;
   if (target.framebuffer) {
     if (delete_framebuffers)
@@ -510,8 +523,8 @@ RenderTarget *target_for(std::uint32_t address, std::uint32_t width,
     if (delete_renderbuffers)
       delete_renderbuffers(1, &target.depth);
   }
-  target.width = std::max(width, target.width);
-  target.height = std::max(height, target.height);
+  target.width = resize ? width : std::max(width, target.width);
+  target.height = resize ? height : std::max(height, target.height);
   if (!target.width || !target.height)
     return nullptr;
   glGenTextures(1, &target.color);
@@ -545,7 +558,59 @@ RenderTarget *target_for(std::uint32_t address, std::uint32_t width,
     return nullptr;
   return &target;
 }
-void draw_batch(const Batch &batch) {
+void draw_field(const cgs::Field &field) {
+  glPushAttrib(GL_ALL_ATTRIB_BITS);
+  glDisable(GL_SCISSOR_TEST);
+  glDisable(GL_DEPTH_TEST);
+  glDisable(GL_BLEND);
+  glDisable(GL_CULL_FACE);
+  glDisable(GL_ALPHA_TEST);
+  glDisable(GL_STENCIL_TEST);
+  glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+  glDepthMask(GL_TRUE);
+  glClearDepth(0);
+  glClear(GL_DEPTH_BUFFER_BIT);
+  auto &upload = terrainUpload;
+  if (!upload.id)
+    glGenTextures(1, &upload.id);
+  glBindTexture(GL_TEXTURE_2D, upload.id);
+  if (upload.width != field.width || upload.height != field.height) {
+    upload.width = field.width;
+    upload.height = field.height;
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, field.width, field.height, 0,
+                 GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+  }
+  glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, field.width, field.height, GL_RGBA,
+                  GL_UNSIGNED_BYTE, field.pixels.data());
+  glEnable(GL_TEXTURE_2D);
+  glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_REPLACE);
+  glBegin(GL_QUADS);
+  glTexCoord2f(0, 0);
+  glVertex2f(-1, 1);
+  glTexCoord2f(1, 0);
+  glVertex2f(1, 1);
+  glTexCoord2f(1, 1);
+  glVertex2f(1, -1);
+  glTexCoord2f(0, 1);
+  glVertex2f(-1, -1);
+  glEnd();
+  glPopAttrib();
+}
+// The normal field pass sets GE depth to 10000 before drawing the
+// overlay. Sprite sorting can interleave world effects with the portrait,
+// so classify each submission even while the dialogue is fading in.
+bool screen_overlay(const Batch &batch) {
+  if (batch.vertices.empty())
+    return false;
+  const auto &position = batch.vertices.front().position;
+  return batch.state.through_coordinates &&
+         position[2] >= (9999.5f / 65535.f) * position[3];
+}
+
+void draw_batch(const Batch &batch, const cgs::Field *field, int uiWidth = 0,
+                int uiHeight = 0) {
   const auto &s = batch.state;
   static const GLenum comparisons[] = {
       GL_NEVER, GL_ALWAYS, GL_EQUAL, GL_NOTEQUAL,
@@ -634,16 +699,30 @@ void draw_batch(const Batch &batch) {
   } else
     glDisable(GL_STENCIL_TEST);
   glColorMask((s.color_write_mask & 1U) != 0, (s.color_write_mask & 2U) != 0,
-              (s.color_write_mask & 4U) != 0, (s.color_write_mask & 8U) != 0);
+              (s.color_write_mask & 4U) != 0,
+              !uiWidth && (s.color_write_mask & 8U) != 0);
   if (s.cull_face) {
     glEnable(GL_CULL_FACE);
-    glFrontFace(s.front_face_clockwise ? GL_CW : GL_CCW);
+    glFrontFace((s.front_face_clockwise != (uiWidth != 0)) ? GL_CW : GL_CCW);
   } else
     glDisable(GL_CULL_FACE);
-  if (s.scissor_right > s.scissor_left && s.scissor_bottom > s.scissor_top) {
+  if (uiWidth && s.scissor_right > s.scissor_left &&
+      s.scissor_bottom > s.scissor_top) {
+    // Filter output is top-down for readback.
     glEnable(GL_SCISSOR_TEST);
-    glScissor(static_cast<GLint>(s.scissor_left),
-              (272 - static_cast<GLint>(s.scissor_bottom)),
+    const int x = s.scissor_left * uiWidth / 480,
+              y = s.scissor_top * uiHeight / 272;
+    glScissor(x, y, s.scissor_right * uiWidth / 480 - x,
+              s.scissor_bottom * uiHeight / 272 - y);
+  } else if (field && !s.scissor_left && !s.scissor_top &&
+             s.scissor_right >= 479 && s.scissor_bottom >= 271)
+    glDisable(GL_SCISSOR_TEST);
+  else if (s.scissor_right > s.scissor_left &&
+           s.scissor_bottom > s.scissor_top) {
+    glEnable(GL_SCISSOR_TEST);
+    glScissor(static_cast<GLint>(s.scissor_left) + (field ? field->dx : 0),
+              ((field ? int(field->height) - field->dy : 272) -
+               static_cast<GLint>(s.scissor_bottom)),
               static_cast<GLsizei>((s.scissor_right - s.scissor_left)),
               static_cast<GLsizei>((s.scissor_bottom - s.scissor_top)));
   } else
@@ -799,12 +878,34 @@ void render() {
   }
   const bool cpu_source = framebuffer_sources.cpu_is_latest(display_address);
   std::uint32_t latest_target_address{};
+  static DisplayFilter filter;
+  const cgs::Field *view = nullptr;
+  unsigned address = 0;
   for (const auto &batch : frames) {
-    auto *target = target_for(batch.state.render_target_address,
-                              batch.state.render_target_width,
-                              batch.state.render_target_height,
-                              batch.state.render_target_stride,
-                              batch.state.render_target_format);
+    if (batch.field) {
+      if (view || batch.state.render_target_width != 512 ||
+          batch.state.render_target_height != 272) {
+        view = nullptr;
+        break;
+      }
+      view = batch.field.get();
+      address = batch.state.render_target_address;
+    }
+  }
+  // Keep the original compositing path if this driver cannot use the
+  // screen-space pass. Never discard the UI on a shader failure.
+  if (view && std::any_of(frames.begin(), frames.end(), screen_overlay) &&
+      !filter.available())
+    view = nullptr;
+  bool world = false;
+  for (auto &batch : frames) {
+    auto field = address == batch.state.render_target_address ? view : nullptr;
+    auto *target =
+        target_for(batch.state.render_target_address,
+                   field ? field->width : batch.state.render_target_width,
+                   field ? field->height : batch.state.render_target_height,
+                   batch.state.render_target_stride,
+                   batch.state.render_target_format, field != nullptr);
     if (!target)
       continue;
     bind_framebuffer(GL_FRAMEBUFFER, target->framebuffer);
@@ -814,7 +915,28 @@ void render() {
     glMatrixMode(GL_MODELVIEW);
     glLoadIdentity();
     latest_target_address = normalize_target(batch.state.render_target_address);
-    draw_batch(batch);
+    if (!field || batch.field)
+      target->overlayBatches.clear();
+    if (field && world && screen_overlay(batch)) {
+      target->overlayBatches.push_back(std::move(batch));
+      continue;
+    }
+    if (field && batch.field) {
+      draw_field(*field);
+      world = true;
+      continue;
+    }
+    if (field && world) {
+      // Transform before homogeneous clipping, including negative sprite
+      // positions.
+      glTranslatef((512.f + 2 * field->dx) / field->width - 1,
+                   1 - (272.f + 2 * field->dy) / field->height, 0);
+      glScalef(512.f / field->width, 272.f / field->height, 1);
+    }
+    draw_batch(batch, world ? field : nullptr);
+    // The filter and pause preview draw fullscreen quads in this context.
+    if (world && field)
+      glLoadIdentity();
   }
   bind_framebuffer(GL_FRAMEBUFFER, 0);
   const auto after_draw = SDL_GetPerformanceCounter();
@@ -824,19 +946,26 @@ void render() {
   if (found == render_targets.end())
     found = render_targets.find(display_address);
   std::uint64_t before_present{};
-  static DisplayFilter filter;
   const bool use_cpu = cpu_source || found == render_targets.end();
-  if (!captureForMenu && filter.draw(use_cpu ? nullptr : &found->second, cpu)) {
+  const bool hasOverlay = !use_cpu && !found->second.overlayBatches.empty();
+  if ((!captureForMenu || hasOverlay) &&
+      filter.draw(use_cpu ? nullptr : &found->second, cpu, 0, 0,
+                  captureForMenu ? 0 : filterIndex)) {
     before_present = SDL_GetPerformanceCounter();
-    present_software_frame(filter.frame);
+    if (captureForMenu)
+      *captureForMenu = filter.frame;
+    else
+      present_software_frame(filter.frame);
   } else if (use_cpu) {
     before_present = SDL_GetPerformanceCounter();
     if (captureForMenu) *captureForMenu = cpu;
     else present_software_frame(cpu);
   } else {
     const auto &target = found->second;
-    const auto copy_width = std::min(target.width, 480U);
-    const auto copy_height = std::min(target.height, 272U);
+    const auto copy_width =
+        target.expanded ? target.width : std::min(target.width, 480U);
+    const auto copy_height =
+        target.expanded ? target.height : std::min(target.height, 272U);
     static CpuFrame target_copy;
     target_copy.width = copy_width;
     target_copy.height = copy_height;
@@ -1009,6 +1138,11 @@ void initialize_frontend() {
     mode = value;
   if (mode == "integer" || mode == "stretch")
     initial.mode = mode;
+  int zoomValue = 0;
+  std::ifstream preference("map-zoom.txt");
+  if (preference >> zoomValue && (preference >> std::ws).eof() &&
+      cgs::validZoom(zoomValue))
+    cgs::zoom = zoomValue;
   std::ifstream("filter.txt") >> filterIndex;
   if (const auto *value = std::getenv("RGL_FILTER"))
     filterIndex = std::atoi(value);
@@ -1406,8 +1540,12 @@ void submit_ge_primitive(
   cache_metrics.record_vertex_buffer(false,
                                      vertices.size() * sizeof(GeometryVertex));
   std::lock_guard lock(batch_mutex);
-  building.push_back(
-      {type, std::move(vertices), std::move(texture), tw, th, state});
+  building.push_back({type, std::move(vertices), std::move(texture), tw, th,
+                      state,
+                      cgs::pendingField && tw == 512 && th == 512 &&
+                              state.texture_address == cgs::pendingField->cache
+                          ? std::move(cgs::pendingField)
+                          : nullptr});
 }
 ControllerState controller_state() {
   ControllerState result;

@@ -1,3 +1,4 @@
+#include "kit_version.hpp"
 #include "glove.hpp"
 #include <QtWidgets>
 #include <signal.h>
@@ -19,6 +20,10 @@ static bool prepared() {
          present("game/original/disc.iso");
 }
 static bool ready() {
+#ifdef BUILDER
+  if (readText("build.version") != kitBuildVersion)
+    return false;
+#endif
   return prepared() && readText("complete") == "ULUS10400" &&
          present("../crimsongem") &&
          QFileInfo("../crimsongem").isExecutable() &&

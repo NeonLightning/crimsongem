@@ -1,5 +1,6 @@
 #pragma once
 #include "../../game/platform/linux/cheats.hpp"
+#include "field_view.hpp"
 #include <QtWidgets>
 
 static QStringList gameArguments(const QSettings &prefs, const QString &state) {
@@ -57,6 +58,16 @@ static void settings(QWidget *parent, QSettings &prefs) {
   filter.setCurrentIndex(index >= 0 && index < filter.count() ? index : 0);
   form.addRow("Display &scaling", &display);
   form.addRow("&Filter", &filter);
+  QComboBox zoom;
+  zoom.addItem("Off");
+  for (int amount = cgs::zoomStep; amount <= cgs::maxZoom;
+       amount += cgs::zoomStep)
+    zoom.addItem(QString("+%1%").arg(amount));
+  int savedZoom = readText("game/map-zoom.txt").toInt();
+  zoom.setCurrentIndex(cgs::validZoom(savedZoom) ? savedZoom / cgs::zoomStep
+                                                 : 0);
+  zoom.setToolTip("Show more of supported maps. Small rooms limit the view.");
+  form.addRow("&Map zoom", &zoom);
   QSlider smooth(Qt::Horizontal);
   smooth.setRange(0, 10);
   smooth.setPageStep(1);
@@ -116,6 +127,8 @@ static void settings(QWidget *parent, QSettings &prefs) {
       [&] {
         const QMap<QString, QString> values{
             {"game/display-scale.txt", modes.at(display.currentIndex())},
+            {"game/map-zoom.txt",
+             QString::number(zoom.currentIndex() * cgs::zoomStep)},
             {"game/filter.txt", QString::number(filter.currentIndex())},
             {"game/smoothing-percent.txt",
              QString::number(smooth.value() * 10)}};

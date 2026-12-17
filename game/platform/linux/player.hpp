@@ -1,4 +1,5 @@
 #pragma once
+#include "field_hooks.hpp"
 #include "options.hpp"
 #include "runtime/src/stubs/mpeg/media_engine.hpp"
 #include <cstdio>
@@ -12,6 +13,7 @@ using namespace psprecomp;
 struct Player {
   static constexpr unsigned idle = 1, ready = 2, playing = 4, paused = 8,
                             finished = 0x200, noData = 0x8061600c;
+  bool sampledInput{};
   unsigned status = idle, video{}, audio{}, ticks{}, frames{}, blocks{},
            duration{};
   std::shared_ptr<mpeg_state::MediaEngine> engine;
@@ -73,6 +75,7 @@ struct Player {
       store32(s, arg + 16, 0);
       return 0;
     case 0x9e010:
+      sampledInput = false;
       status = playing;
       return 0;
     case 0x9e048:
@@ -144,4 +147,28 @@ struct Player {
   }
 };
 inline Player player;
+
+// Read the same sampled pad as the game. Keep the edge history across
+// player creation so a held confirm from system data cannot skip a movie.
+inline void movieInput(State &s, unsigned pad) {
+  if (s.gpr[2] != 1 || !mapped_address(s, pad, 16))
+    return;
+  static unsigned previous{}, consumed{};
+  const unsigned buttons = load32(s, pad + 4);
+  const unsigned pressed = buttons & ~previous & 0xf3f9u;
+  previous = buttons;
+  consumed &= buttons;
+  // A button already down on the first playback sample belongs to the
+  // preceding prompt. Hide it from the game's own Start/Cross handler.
+  if (player.status == Player::playing && !player.sampledInput) {
+    player.sampledInput = true;
+    consumed |= buttons & 0xf3f9u;
+  } else if (player.status == Player::playing && pressed) {
+    consumed |= pressed;
+    player.status = Player::finished;
+    std::fprintf(stderr, "[movie] skipped by button press\n");
+  }
+  if (consumed)
+    store32(s, pad + 4, buttons & ~consumed);
+}
 } // namespace crimsongem

@@ -1,3 +1,4 @@
+#include "kit_version.hpp"
 #include <QtCore>
 #include <cstdio>
 #include <deque>
@@ -88,7 +89,7 @@ int main(int argc, char **argv) try {
   const auto path = [&](QString p) {
     return QDir::toNativeSeparators(QDir::cleanPath(kit + p));
   };
-  const QByteArray version = "ULUS10400-native-3";
+  const QByteArray version = kitBuildVersion;
   const QString executable = data + "/crimsongem" + ext;
   auto ready = [&] {
     return QFileInfo(executable).size() > 0 &&
@@ -209,6 +210,7 @@ int main(int argc, char **argv) try {
   QStringList flags = {"-std=c++20",
                        "-O2",
                        "-DNDEBUG",
+                       "-I" + path("source/toolchain/psprism"),
                        "-Igame",
                        "-Igame/include",
                        "-Igame/src/generated",

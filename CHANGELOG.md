@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.1.3
+
+- Widen supported maps by up to 50% in the launcher or pause menu. Dialogue keeps the map camera steady while portraits and text stay at their usual screen size.
+- Skip all three startup logos without skipping the system-data prompts. Press a game button during a movie to skip playback. The scripted New Game prologue is separate.
+- Rebuild the local game after updating the offline kit. Setup can reuse the retained disc copy.
+
 ## v0.1.2
 
 - Choose window mode, display scaling, graphics filter, smoothing, audio and startup logo behavior in RecompLauncher.

@@ -37,7 +37,16 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   set(dispatch "bool dispatch_import(State& state, std::uint32_t current_pc) {")
   string(REPLACE "${dispatch}" "${dispatch}
     const auto stub = current_pc - state.memory_base;
-    if (stub == 0x9dda0) crimsongem::onPoll(state);
+    if (stub == 0x9de58) crimsongem::skipIntro(state);
+    if (stub == 0x9dda0) {
+      note_cpu_import_dispatch(state);
+      crimsongem::onPoll(state);
+      const auto pad = state.gpr[4];
+      refract::pspsdk::sceCtrlPeekBufferPositive(state);
+      crimsongem::movieInput(state, pad);
+      state.pc = state.gpr[31];
+      return true;
+    }
     if ((stub >= 0x9dfd8 && stub <= 0x9e048) || stub == 0x9de90) {
       note_cpu_import_dispatch(state);
       if (stub == 0x9de90) refract::pspsdk::sceKernelLockMutex(state);

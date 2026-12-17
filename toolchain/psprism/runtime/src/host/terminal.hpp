@@ -77,8 +77,7 @@ std::vector<std::string> rows() {
     return {"Resume",      "Video",     "Audio",
             "Save states", "Quicksave", "Exit game"};
   case Page::Graphics:
-    return {"Filter", "Display scaling", "Smoothing",
-            "Fullscreen"};
+    return {"Filter", "Display scaling", "Smoothing", "Fullscreen", "Map zoom"};
   case Page::Audio:
     return {"Game volume", "Mute"};
   case Page::Saves: {
@@ -248,6 +247,13 @@ void adjust(int direction) {
     int next = std::clamp(smoothingPercent + direction * 10, 0, 100);
     if (save_preference("smoothing-percent.txt", std::to_string(next)))
       smoothingPercent = next;
+    else
+      status = "SETTING NOT SAVED";
+  } else if (cursor == 4) {
+    int next = std::clamp(cgs::zoom.load() + direction * cgs::zoomStep, 0,
+                          cgs::maxZoom);
+    if (save_preference("map-zoom.txt", std::to_string(next)))
+      cgs::zoom = next;
     else
       status = "SETTING NOT SAVED";
   } else if (SDL_SetWindowFullscreen(
@@ -485,6 +491,8 @@ void scene(int x, int y, int w, int h) {
       caption += "   /   " + std::to_string(smoothingPercent) + "% smoothing";
     if (cursor == 3)
       caption = fullscreen() ? "Fullscreen" : "Windowed";
+    if (cursor == 4)
+      caption = "Paused view";
     detail = cursor == 0 || cursor == 2;
     if (!frozen.pixels.empty() && SDL_GL_MakeCurrent(window, context) == 0) {
       int scale = detail ? 3 : 2;
@@ -620,6 +628,9 @@ void draw() {
           val = filterIndex == 2 ? "Sharp + lines" : filterNames[filterIndex];
         if (i == 2)
           val = std::to_string(smoothingPercent) + "%";
+        if (i == 4)
+          val = cgs::zoom.load() ? "+" + std::to_string(cgs::zoom.load()) + "%"
+                                 : "Off";
         if (i == 3)
           val = fullscreen() ? "On" : "Off";
       } else
@@ -662,7 +673,8 @@ void draw() {
     scene(rx + 7, 53, rw - 14, 151);
     static const char *tips[] = {
         "Confirm to choose a filter", "Left / Right to change scaling",
-        "Left / Right to adjust smoothing", "Confirm to toggle fullscreen"};
+        "Left / Right to adjust smoothing", "Confirm to toggle fullscreen",
+        "Wider map view applies on resume"};
     label(rx + 7, 210, rw - 14,
           dropdown ? "Preview only   •   ◆ marks the active filter"
                    : tips[cursor],
