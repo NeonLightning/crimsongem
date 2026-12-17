@@ -58,3 +58,7 @@ In the [RecompLauncher developer tools](https://github.com/elripalda/RecompLaunc
 ## Publication
 
 After approval, prepare a tagged GitHub release with the tested revision and notes from CHANGELOG.md. Attach the Linux AppImage and tar.gz, Windows portable ZIP, standalone Windows EXE and SHA256SUMS. RecompLauncher should use the portable ZIP on Windows. Never upload the development install, a test directory, a used kit or a game image. Verify downloads against the checksums. A public listing is a separate [catalog submission](https://recomplauncher.com/submit?platform=pc) after the repository and release are available.
+
+### Skip Easy Setup regression test
+
+Keep both managed variables set and invoke the same program with **no arguments**. Confirm that AppRun on Linux or Build.exe on Windows opens the graphical launcher, that Game setup works, and that preferences and logs stay in the managed data folder. Start the game and check that the original process remains alive until the game exits. Repeat from a path containing spaces. Run this test outside the clean staging tree.

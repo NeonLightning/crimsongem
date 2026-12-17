@@ -189,6 +189,20 @@ int main(int argc, char **argv) {
   umask(0077);
   QApplication app(argc, argv);
   QDir base(app.applicationDirPath());
+#ifdef BUILDER
+  // Installed tools stay in the kit. The manual setup UI uses the same
+  // writable location as Easy Setup, including saves, logs and preferences.
+  const QDir kit(base.filePath(".support"));
+  const bool managed = qEnvironmentVariable("RECOMPLAUNCHER") == "1" ||
+                       qEnvironmentVariableIsSet("RECOMPLAUNCHER_DATA");
+  if (managed) {
+    const QString data = QDir::fromNativeSeparators(qEnvironmentVariable("RECOMPLAUNCHER_DATA"));
+    if (data.isEmpty() || !QDir::isAbsolutePath(data) ||
+        !QDir().mkpath(data + "/.support"))
+      return 1;
+    base = QDir(data);
+  }
+#endif
   if (!base.cd(".support") || !QDir::setCurrent(base.absolutePath())) {
     QMessageBox::critical(nullptr, "Crimson Gem Saga",
                           "Missing .support folder. Keep both executables and "
@@ -384,7 +398,13 @@ int main(int argc, char **argv) {
     clearLog();
     busy(args.isEmpty() ? "Preparing the build…"
                         : "Verifying the ISO and extracting files…");
+#ifdef BUILDER
+    if (managed)
+      args.prepend("--prepare");
+    job.start(QDir::cleanPath(kit.filePath(BUILDER)), args);
+#else
     job.start(base.filePath("scripts/build-game.sh"), args);
+#endif
   };
   auto configure = [&] {
     QDialog d(&window);
@@ -504,6 +524,22 @@ int main(int argc, char **argv) {
     game.setProcessChannelMode(QProcess::MergedChannels);
     game.setStandardOutputFile(base.filePath("logs/startup.log"),
                                QIODevice::Truncate);
+#ifdef BUILDER
+    if (managed) {
+      game.setProgram(QDir::cleanPath(kit.filePath(BUILDER)));
+      game.setArguments(QStringList{"--play"} + game.arguments() + app.arguments().mid(1));
+      game.start();
+      if (!game.waitForStarted()) {
+        idle("Could not start the game. Check Details.", true);
+        return;
+      }
+      // Keep the process RecompLauncher watches alive through game exit.
+      window.hide();
+      const bool finished = game.waitForFinished(-1);
+      app.exit(finished && game.exitStatus() == QProcess::NormalExit ? game.exitCode() : 1);
+      return;
+    }
+#endif
     if (!game.startDetached(&pid)) {
       log.setPlainText(game.errorString());
       pid = 0;

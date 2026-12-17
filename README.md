@@ -22,6 +22,8 @@ GitHub's automatic source archives are for development. They omit the packaged c
 
 ### RecompLauncher
 
+[Open Crimson Gem Saga in the RecompLauncher catalog](https://recomplauncher.com/game/crimsongem). With **Skip Easy Setup** enabled, Play opens the graphical launcher. Choose **Game setup** there to build from your ISO. Both modes use the same managed save folders.
+
 For a local build, extract the Linux tarball or Windows ZIP. In RecompLauncher enable **Developer tools** and choose **Add a build**. Select the directory containing `recomplauncher.json`. Choose your ISO in Easy Setup, let it finish compiling and press **Play**. Managed play skips the standalone launcher. Use **Esc** for the in-game menu.
 
 The [profile](recomplauncher.json) declares the required image, offline setup, launch command and save folders. The retained copy permits a rebuild after an update. See [integration and release checks](docs/RELEASE.md) for details.

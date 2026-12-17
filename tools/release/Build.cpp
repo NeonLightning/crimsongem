@@ -48,8 +48,22 @@ int main(int argc, char **argv) try {
   const bool prepare = args.value(0) == "--prepare";
   const bool managed = qEnvironmentVariable("RECOMPLAUNCHER") == "1" ||
                        qEnvironmentVariableIsSet("RECOMPLAUNCHER_DATA");
-  if (managed)
-    require(prepare || play, "Use --prepare or --play");
+  // Skip Easy Setup invokes the release entry point without manifest flags.
+  if (managed && !prepare && !play) {
+    QProcess launcher;
+    launcher.setProcessChannelMode(QProcess::ForwardedChannels);
+#ifndef _WIN32
+    qputenv("QT_PLUGIN_PATH", root.toUtf8());
+    qputenv("QT_QPA_PLATFORM_PLUGIN_PATH", (root + "/platforms").toUtf8());
+    if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM"))
+      qputenv("QT_QPA_PLATFORM", "xcb");
+#endif
+    launcher.start(root + "/Crimson Gem Saga Launcher" + ext, args);
+    require(launcher.waitForFinished(-1) &&
+                launcher.exitStatus() == QProcess::NormalExit,
+            "Could not run the game launcher");
+    return launcher.exitCode();
+  }
   if (prepare || play)
     args.removeFirst();
   auto data = managed ? QDir::fromNativeSeparators(

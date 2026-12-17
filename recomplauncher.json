@@ -2,6 +2,7 @@
   "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
   "format": 1,
   "name": "Crimson Gem Saga",
+  "repo": "NeonLightning/crimsongem",
   "inputs": [{
     "id": "game",
     "label": "Crimson Gem Saga (USA 1.00, ULUS10400)",

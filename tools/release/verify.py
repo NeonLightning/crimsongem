@@ -10,3 +10,19 @@ for f in root.rglob('*'):
  if f.parent==root/'.support' and f.name not in ('bin','lib','sdk','source','fonts'):sys.exit('Unexpected: '+n)
  if f.is_file():files.append(n)
 print(len(files),'files checked',flush=True)
+
+# Validate the actual platform entry, including case and Unix execute bits.
+import json
+profile = json.loads((root / 'recomplauncher.json').read_text())
+windows = 'Build.exe' in files
+entry = 'Build.exe' if windows else 'AppRun'
+for phase, flag in [('prepare', '--prepare'), ('start', '--play')]:
+    block = profile[phase]
+    if entry not in block['program'] or block['args'][0] != flag:
+        sys.exit(f'{phase} must use {entry} {flag}')
+required = (['Build.exe', 'Crimson Gem Saga Launcher.exe'] if windows else
+            ['AppRun', 'Build', 'Build.elf', 'Play', 'Crimson Gem Saga Launcher',
+             'Crimson Gem Saga Launcher.elf'])
+for name in required:
+    if name not in files or (not windows and not os.access(root / name, os.X_OK)):
+        sys.exit(f'Missing or non-executable program {name}')

@@ -16,7 +16,7 @@ static bool alive(qint64 pid) {
 static bool alive(qint64 pid) { return ::kill(pid,0)==0; }
 #define GAME "../crimsongem"
 #define BUILDER "../Build"
-#endif''').replace('"../crimsongem"', 'GAME').replace('#define GAME GAME','#define GAME "../crimsongem"').replace('::kill(pid, 0) != 0','!alive(pid)').replace('::kill(pid, 0) == 0','alive(pid)').replace('  umask(0077);','#ifndef _WIN32\n  umask(0077);\n#endif').replace('"scripts/build-game.sh"','BUILDER').replace('the Linux build','the native build').replace('together in build/linux.', 'together.').replace('  QDir().mkpath("logs");','  QDir().mkpath("logs");\n  QFontDatabase::addApplicationFont("fonts/DejaVuSansCondensed.ttf");')
+#endif''').replace('"../crimsongem"', 'GAME').replace('#define GAME GAME','#define GAME "../crimsongem"').replace('::kill(pid, 0) != 0','!alive(pid)').replace('::kill(pid, 0) == 0','alive(pid)').replace('  umask(0077);','#ifndef _WIN32\n  umask(0077);\n#endif').replace('"scripts/build-game.sh"','BUILDER').replace('the Linux build','the native build').replace('together in build/linux.', 'together.').replace('  QDir().mkpath("logs");','  QDir().mkpath("logs");\n  QFontDatabase::addApplicationFont(kit.filePath("fonts/DejaVuSansCondensed.ttf"));')
 Path("build/.work/release/launcher.cpp").write_text(s)
 s=s.replace('QDir base(app.applicationDirPath());','''QDir base(app.applicationDirPath());
 #ifndef _WIN32

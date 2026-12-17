@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.1.1
+
+- Open the graphical launcher when RecompLauncher starts the game with Skip Easy Setup enabled.
+- Keep manual setup, preferences, logs and saves in the managed data folder. Keep the launch process running until the game closes.
+- Identify the GitHub repository in the profile and check each package for the required launch programs.
+
 ## v0.1.0
 
 - Build a native executable offline from the US 1.00 PSP ISO on Linux and Windows.
