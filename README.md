@@ -34,7 +34,20 @@ The [profile](recomplauncher.json) declares the required image, offline setup, l
 
 The ISO's SHA-256 must be `5cab0a721bb149ba4c5662628b2a5a10428e179b38171e8f32ad7d5a067c62b6`. Check it with `sha256sum "game.iso"` on Linux or `Get-FileHash "game.iso" -Algorithm SHA256` in PowerShell. A compressed, modified or different regional image will fail verification. Keep the original backup.
 
-## Controls
+## Launcher controls
+
+| Action | Keyboard | Controller |
+| --- | --- | --- |
+| Move or adjust a setting | Arrow keys | D-pad or left stick |
+| Select or toggle | Enter | A or Start |
+| Go back | Esc | B or Back |
+| Switch settings tabs | Page Up / Page Down | LB / RB |
+| Next control | Tab | Y |
+| Parent folder in the ISO browser | Backspace | X |
+
+Use the keyboard to type a custom save name. The launcher listens to controllers only while it has focus.
+
+## In-game controls
 
 | Keys | Action |
 | --- | --- |

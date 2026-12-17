@@ -2,6 +2,7 @@
 
 ## v0.1.3
 
+- Navigate the launcher, ISO browser, save states and settings with a controller or keyboard.
 - Widen supported maps by up to 50% in the launcher or pause menu. Dialogue keeps the map camera steady while portraits and text stay at their usual screen size.
 - Skip all three startup logos without skipping the system-data prompts. Press a game button during a movie to skip playback. The scripted New Game prologue is separate.
 - Rebuild the local game after updating the offline kit. Setup can reuse the retained disc copy.

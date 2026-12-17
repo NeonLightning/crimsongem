@@ -13,7 +13,7 @@ cp build/linux/.support/game/project.toml "$work/.support/game/"
 ln -s "$PWD"/build/linux/.support/game/{disc,original} "$work/.support/game/"
 cp logs/town/slot1.rgs* "$work/.support/game/states/"
 echo broken >"$work/.support/game/states/incompatible.rgs"
-g++ -fPIC -std=c++20 -Itoolchain/psprism/runtime/src/host tools/test-launcher-options.cpp $(pkg-config --cflags --libs Qt6Widgets) -o "$work/check"
+g++ -fPIC -std=c++20 -Itoolchain/psprism/runtime/src/host tools/test-launcher-options.cpp $(pkg-config --cflags --libs Qt6Widgets sdl2) -o "$work/check"
 cd "$work"
 export QT_QPA_PLATFORM=xcb SDL_VIDEODRIVER=x11 SDL_AUDIODRIVER=dummy LIBGL_ALWAYS_SOFTWARE=1
 xvfb-run -a -s "-screen 0 1440x900x24" bash -eu <<'TEST'
@@ -24,6 +24,7 @@ trap 'kill "$p" 2>/dev/null || true' EXIT
 w=$(timeout 8 xdotool search --all --onlyvisible --sync --pid "$p" --name "^Crimson Gem Saga Launcher$")
 sleep .5
 [[ $(readlink /proc/$p/exe) == "$PWD/Crimson Gem Saga Launcher" && $(xdotool getwindowpid "$w") == "$p" ]]
+[[ $(xdotool getwindowname "$w") == "Crimson Gem Saga Launcher" ]]
 xdotool key --window "$w" Return 2>/dev/null
 timeout 18 tail --pid="$p" -f /dev/null || { cat .support/logs/startup.log; exit 1; }
 wait "$p"

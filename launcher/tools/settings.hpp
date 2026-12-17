@@ -32,11 +32,13 @@ static void settings(QWidget *parent, QSettings &prefs) {
     QCheckBox::indicator {width:15px;height:15px;border:2px solid #e6be80;background:#26182d}
     QCheckBox::indicator:checked {background:#ffce68;border:2px solid #ffe99c}
     QCheckBox:focus {color:#ffce68}
+    QSlider:focus {border:1px solid #ffce68}
     QSlider::groove:horizontal {height:5px;background:#725976}
     QSlider::sub-page:horizontal {background:#e1b858}
     QSlider::handle:horizontal {background:#ffce68;width:14px;margin:-5px 0;border-radius:4px}
   )");
   box.addWidget(&tabs);
+  box.addWidget(new QLabel("LB / RB or PgUp / PgDn   ·   Tabs       ← / →   ·   Adjust"));
   QWidget graphics, game, cheats;
   for (auto *page : {&graphics, &game, &cheats}) {
     page->setProperty("page", true);

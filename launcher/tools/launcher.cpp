@@ -185,10 +185,11 @@ public:
 };
 #include "settings.hpp"
 #include "states.hpp"
+#include "navigation.hpp"
 
 static void styleLauncher(QWidget &window) {
   window.setStyleSheet(
-      R"(QWidget{color:#fff9ed;font:15px "DejaVu Sans Condensed"} QTabWidget::pane,QTabBar::tab{background:#483869;padding:10px} QTabBar::tab:selected{background:#ffce68;color:#34131a} QDialog,QMessageBox,QComboBox QAbstractItemView{background:#231936;selection-background-color:#ffdf00;selection-color:#24172e} QPushButton,QComboBox,QLineEdit,QPlainTextEdit{background:#483869;border:1px solid #e6be80;padding:7px 11px} QPushButton:focus,QPushButton:hover,QComboBox:focus{background:#ffce68;color:#34131a} QPushButton:disabled{color:#a392a7} QPlainTextEdit{font:13px monospace} QFrame#card{background:rgba(31,21,54,235);border:1px solid #d5b78d;border-radius:6px} QLabel#eyebrow{color:#e3c697;font: bold 12px "DejaVu Sans";letter-spacing:2px} QProgressBar{background:#180d20;border:0} QProgressBar::chunk{background:#ffda59})");
+      R"(QWidget{color:#fff9ed;font:15px "DejaVu Sans Condensed"} QTabWidget::pane,QTabBar::tab{background:#483869;padding:10px} QTabBar::tab:selected{background:#ffce68;color:#34131a} QDialog,QMessageBox,QComboBox QAbstractItemView{background:#231936;selection-background-color:#ffdf00;selection-color:#24172e} QPushButton,QComboBox,QLineEdit,QPlainTextEdit{background:#483869;border:1px solid #e6be80;padding:7px 11px} QPushButton:focus,QPushButton:hover,QComboBox:focus{background:#ffce68;color:#34131a} QSlider:focus{border:1px solid #ffce68} QTabBar::tab:selected:focus{border:2px solid white} QListWidget:focus{border:2px solid #ffce68} QPushButton:disabled{color:#a392a7} QPlainTextEdit{font:13px monospace} QFrame#card{background:rgba(31,21,54,235);border:1px solid #d5b78d;border-radius:6px} QLabel#eyebrow{color:#e3c697;font: bold 12px "DejaVu Sans";letter-spacing:2px} QProgressBar{background:#180d20;border:0} QProgressBar::chunk{background:#ffda59})");
 }
 int main(int argc, char **argv) {
   umask(0077);
@@ -223,6 +224,7 @@ int main(int argc, char **argv) {
   }
   QSettings prefs("launcher.ini", QSettings::IniFormat);
   Palace window;
+  LauncherNavigation navigation(window);
   window.setWindowTitle("Crimson Gem Saga Launcher");
   window.reload();
   styleLauncher(window);
@@ -261,7 +263,7 @@ int main(int argc, char **argv) {
   auto primary = action("Run"), states = action("Save States"),
        options = action("Settings"), setup = action("Game setup"),
        details = action("Details");
-  auto hint = label("Esc opens the in-game menu");
+  auto hint = label("");
   hint->setStyleSheet("color:#eed6af;font-size:13px");
   layout.addWidget(card, 0, 0);
   window.setMinimumSize(370, 468);
@@ -289,6 +291,7 @@ int main(int argc, char **argv) {
   job.setProcessChannelMode(QProcess::MergedChannels);
   QFile history("logs/launcher.log");
   QDialog logDialog(&window);
+  logDialog.setWindowModality(Qt::WindowModal);
   logDialog.setWindowTitle("Launcher details");
   logDialog.resize(640, 380);
   QVBoxLayout logLayout(&logDialog);
@@ -326,8 +329,8 @@ int main(int argc, char **argv) {
     primary->setText(installed  ? (state.isEmpty() ? "Run" : "Continue")
                      : canBuild ? "Build"
                                 : "Select ISO");
-    hint->setText(installed ? "Esc opens the in-game menu"
-                            : "PSP   •   US 1.00   •   ULUS10400");
+    hint->setText(installed ? "↑ ↓ Move    Enter / A Select    Esc / B Back"
+                            : "Enter / A Select    Esc / B Back");
     primary->setEnabled(true);
     setup->setEnabled(true);
     states->setEnabled(installed);
@@ -427,6 +430,7 @@ int main(int argc, char **argv) {
     box.addWidget(explanation);
     QLineEdit path(retained ? base.filePath("game/original/disc.iso") : iso);
     path.setReadOnly(true);
+    path.setFocusPolicy(Qt::NoFocus);
     path.setCursorPosition(0);
     box.addWidget(&path);
     QPushButton browse("Select ISO");
@@ -437,13 +441,30 @@ int main(int argc, char **argv) {
                                 QDialogButtonBox::AcceptRole);
     box.addWidget(&buttons);
     go->setEnabled(retained || QFileInfo(iso).isFile());
+    if (!retained)
+      browse.setFocus();
+    else
+      go->setFocus();
     QObject::connect(&browse, &QPushButton::clicked, [&] {
-      auto file = QFileDialog::getOpenFileName(&d, "Select Crimson Gem Saga",
-                                               path.text(),
-                                               "PSP disc images (*.iso *.ISO)");
-      if (!file.isEmpty()) {
-        path.setText(file);
+      QFileDialog picker(&d, "Select Crimson Gem Saga", path.text(),
+                         "PSP disc images (*.iso *.ISO)");
+      // Use a Qt view so controller events also reach the file browser.
+      picker.setOption(QFileDialog::DontUseNativeDialog);
+      picker.setFileMode(QFileDialog::ExistingFile);
+      picker.setViewMode(QFileDialog::Detail);
+      picker.setStyleSheet(
+          "QAbstractItemView{background:#231936;color:#fff9ed;"
+          "selection-background-color:#ffce68;selection-color:#24172e}"
+          "QHeaderView::section{background:#483869;color:#fff9ed;padding:4px}"
+          "QAbstractItemView:focus,QLineEdit:focus,QToolButton:focus{border:2px solid #ffce68}");
+      QTimer::singleShot(0, &picker, [&picker] {
+        if (auto *tree = picker.findChild<QTreeView *>("treeView"))
+          tree->setFocus(Qt::TabFocusReason);
+      });
+      if (picker.exec() == QDialog::Accepted && !picker.selectedFiles().isEmpty()) {
+        path.setText(picker.selectedFiles().first());
         go->setEnabled(true);
+        go->setFocus();
       }
     });
     QObject::connect(&buttons, &QDialogButtonBox::rejected, &d,

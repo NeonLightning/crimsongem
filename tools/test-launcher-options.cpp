@@ -21,9 +21,9 @@ int main(int argc, char **argv) {
   QSettings prefs("launcher.ini", QSettings::IniFormat);
   QTimer::singleShot(100, [] {
     auto dlg = QApplication::activeModalWidget();
-    assert(dlg->findChildren<QComboBox *>().size() == 2);
+    assert(dlg->findChildren<QComboBox *>().size() == 3);
     for (auto *c : dlg->findChildren<QComboBox *>())
-      c->setCurrentIndex(c->count() == 7 ? 5 : 1);
+      c->setCurrentIndex(c->count() == 7 ? 5 : c->count() == 11 ? 5 : 1);
     dlg->findChild<QSlider *>()->setValue(6);
     dlg->grab().save("../graphics.png");
     dlg->findChild<QTabWidget *>()->setCurrentIndex(1);
@@ -41,6 +41,7 @@ int main(int argc, char **argv) {
   });
   settings(&window, prefs);
   assert(readText("game/smoothing-percent.txt") == "60");
+  assert(readText("game/map-zoom.txt") == "25");
   assert(latestState().endsWith("/slot1.rgs"));
   QString chosen;
   QTimer::singleShot(100, [] {

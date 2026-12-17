@@ -22,6 +22,10 @@ Windows (64-bit Windows 10/11)
   Launcher.exe in that directory. For unattended setup, use Build.exe
   with the full path to the ISO in quotes.
 
+Use the arrows, D-pad or left stick to navigate. Enter or A selects and
+Esc or B goes back. LB/RB or Page Up/Down switches settings tabs. Tab
+or Y moves focus. X or Backspace goes up a folder in the ISO browser.
+
 Select Game setup, choose your ISO, and build. Check Details for progress.
 Run starts the game. K confirms, L goes back, Enter is Start, WASD moves,
 Esc pauses. F5 saves a snapshot and F8 loads. F11 changes display scaling
